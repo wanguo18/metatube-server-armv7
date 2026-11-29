@@ -9,8 +9,10 @@ jobs:
   build-and-push:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout metatube-sdk-go
         uses: actions/checkout@v4
+        with:
+          repository: metatube-community/metatube-sdk-go
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -36,5 +38,3 @@ jobs:
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/metatube-server:armv7
             ${{ secrets.DOCKERHUB_USERNAME }}/metatube-server:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
