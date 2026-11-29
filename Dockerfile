@@ -4,11 +4,11 @@ ARG TARGETARCH
 ARG TARGETVARIANT
 
 WORKDIR /src
-RUN apk add --no-cache git
-RUN git clone --depth 1 https://github.com/metatube-community/metatube-sdk-go.git .
+COPY . .
+RUN go version && head -n 10 go.mod
 
 ENV CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH}
-RUN GOARM=${TARGETVARIANT#v} go build -trimpath -ldflags="-s -w" -o /out/metatube-server .
+RUN GOARM=${TARGETVARIANT#v} go build -o /out/metatube-server .
 
 FROM alpine:latest
 RUN apk add --no-cache ca-certificates tzdata
