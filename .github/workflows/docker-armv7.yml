@@ -32,6 +32,7 @@ jobs:
           context: .
           platforms: linux/arm/v7
           push: true
+          provenance: false
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/metatube-server:armv7
             ${{ secrets.DOCKERHUB_USERNAME }}/metatube-server:latest
