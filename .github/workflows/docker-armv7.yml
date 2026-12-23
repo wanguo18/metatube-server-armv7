@@ -12,23 +12,25 @@ jobs:
   build-and-push:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout self repo (Dockerfile)
+      - name: Checkout self repo
         uses: actions/checkout@v4
         with:
           path: repo
 
-      - name: Checkout upstream metatube-sdk-go
+      - name: Checkout server source
         uses: actions/checkout@v4
         with:
           repository: metatube-community/metatube-sdk-go
           path: upstream
 
-      - name: Resolve upstream version tag
-        id: ver
+      - name: Resolve version and entry
+        id: meta
         run: |
           cd upstream
           TAG=$(git describe --tags --abbrev=0 2>/dev/null || git rev-parse --short HEAD)
+          ENTRY=$(find . -maxdepth 3 -name main.go -printf '%h\n' | head -n 1)
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "entry=${ENTRY:-.}" >> "$GITHUB_OUTPUT"
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -54,6 +56,8 @@ jobs:
           provenance: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          build-args: |
+            ENTRY_PKG=${{ steps.meta.outputs.entry }}
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/metatube-server:armv7
-            ${{ secrets.DOCKERHUB_USERNAME }}/metatube-server:${{ steps.ver.outputs.tag }}-armv7
+            ${{ secrets.DOCKERHUB_USERNAME }}/metatube-server:${{ steps.meta.outputs.tag }}-armv7
