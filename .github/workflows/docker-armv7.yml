@@ -1,18 +1,34 @@
-name: Build and Push armv7 Docker Image
+name: Build and Push MetaTube armv7
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ main ]
+  schedule:
+    - cron: '0 3 * * 1'
+
+permissions:
+  contents: read
 
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout metatube-sdk-go
+      - name: Checkout self repo (Dockerfile)
+        uses: actions/checkout@v4
+        with:
+          path: repo
+
+      - name: Checkout upstream metatube-sdk-go
         uses: actions/checkout@v4
         with:
           repository: metatube-community/metatube-sdk-go
+          path: upstream
+
+      - name: Resolve upstream version tag
+        id: ver
+        run: |
+          cd upstream
+          TAG=$(git describe --tags --abbrev=0 2>/dev/null || git rev-parse --short HEAD)
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -28,13 +44,16 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build and push linux/arm/v7 image
+      - name: Build and push linux/arm/v7
         uses: docker/build-push-action@v6
         with:
-          context: .
+          context: ./upstream
+          file: ./repo/Dockerfile
           platforms: linux/arm/v7
           push: true
           provenance: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/metatube-server:armv7
-            ${{ secrets.DOCKERHUB_USERNAME }}/metatube-server:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/metatube-server:${{ steps.ver.outputs.tag }}-armv7
